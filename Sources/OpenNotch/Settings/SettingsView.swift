@@ -42,6 +42,8 @@ struct SettingsView: View {
                             .foregroundStyle(.orange)
                     }
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
@@ -84,6 +86,7 @@ struct SettingsView: View {
                     Text("OpenNotch only reads sessions these tools already keep on your Mac. Credentials are never copied, stored or refreshed — they are only sent to each service's own server.")
                 }
                 .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
@@ -126,6 +129,8 @@ struct SettingsView: View {
                     Text("Turning this on may ask for the “Claude Safe Storage” Keychain item. “Always Allow” permits future reads. This key also protects Desktop cookies, so grant access only if you trust OpenNotch with that access.")
                     Text("Background refreshes never ask for permission. After rebuilding OpenNotch, use Authorize again… if access is needed. Choose Always Allow for later reads. Desktop's undocumented format may change.")
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
