@@ -1,12 +1,12 @@
 import Foundation
 
-/// Access tokens saved by Cursor and Grok Bot, unwrapped from Electron safe storage when needed.
+/// Access tokens saved by Grok Bot and Cursor, unwrapped from Electron safe storage when needed.
 ///
 /// Cursor stores `cursorAuth/accessToken` as `cursor-safe-storage:v1:` plus a base64 v10 blob.
 /// Grok Bot stores `cursor-accounts` in `sand-secrets.json`: a raw JWT, `plaintext:v1:` base64,
 /// `scoped:v1:<account>:` ciphertext, or bare safe-storage ciphertext. OpenNotch only reads the
 /// access token the app already saved. It never uses a refresh token.
-enum CursorSessions {
+enum GrokSessions {
     static let cursorSource = "Cursor session"
     static let grokSource = "Grok Bot session"
 
@@ -125,7 +125,7 @@ enum CursorSessions {
         case (false, true):
             "Allow OpenNotch to read “Grok Bot Safe Storage” in Keychain, then refresh."
         default:
-            "Allow OpenNotch to read Cursor or Grok Bot in Keychain, then refresh."
+            "Allow OpenNotch to read Grok Bot or Cursor in Keychain, then refresh."
         }
     }
 

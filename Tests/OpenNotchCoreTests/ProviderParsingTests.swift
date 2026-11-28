@@ -73,8 +73,8 @@ struct ChatGPTParsingTests {
     }
 }
 
-@Suite("Cursor")
-struct CursorParsingTests {
+@Suite("Grok")
+struct GrokParsingTests {
     let usage = """
     {"billingCycleStart": "1789316766000", "billingCycleEnd": "1791908766000",
      "planUsage": {"totalSpend": 37538, "includedSpend": 37538, "remaining": 2462, "limit": 40000,
@@ -87,10 +87,10 @@ struct CursorParsingTests {
      "grokPlanLabel": "Grok Bot Plan", "cursorPlanName": "Ultra"}
     """
 
-    @Test func readsCursorModelsAndGrokBot() throws {
-        let metrics = CursorProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: grokBot))
+    @Test func readsFirstPartyModelsAndGrokBot() throws {
+        let metrics = GrokProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: grokBot))
         #expect(metrics.map(\.title) == ["Grok & Composer", "Grok Bot"])
-        #expect(metrics.map(\.id) == ["cursor.auto", "cursor.grokbot"])
+        #expect(metrics.map(\.id) == ["grok.auto", "grok.grokbot"])
         #expect(Int(metrics[0].usedPercent.rounded()) == 10)
         #expect(metrics[0].window == .monthly)
         #expect(metrics[0].resetsAt == Date(timeIntervalSince1970: 1_791_908_766))
@@ -103,13 +103,13 @@ struct CursorParsingTests {
           "includedUsagePeriod": "INCLUDED_USAGE_PERIOD_WEEKLY", "includedUsageResetsAt": "1790500000000"}}
         """
         let parsed = try JSON(string: plan)
-        let metrics = CursorProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: grokBot), plan: parsed)
+        let metrics = GrokProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: grokBot), plan: parsed)
         #expect(metrics.map(\.title) == ["Weekly"])
-        #expect(metrics.map(\.id) == ["cursor.weekly"])
+        #expect(metrics.map(\.id) == ["grok.weekly"])
         #expect(metrics[0].window == .weekly)
         #expect(metrics[0].usedPercent == 11.55)
         #expect(metrics[0].resetsAt == Date(timeIntervalSince1970: 1_790_500_000))
-        #expect(CursorProvider.planName(plan: parsed, grokBot: nil, membership: "ultra") == "Pro")
+        #expect(GrokProvider.planName(plan: parsed, grokBot: nil, membership: "ultra") == "Pro")
     }
 
     @Test func unifiedFlagUsesTheSharedPoolWithoutASecondQuota() throws {
@@ -117,7 +117,7 @@ struct CursorParsingTests {
         {"isUnified": true, "usagePercent": 40, "nextResetTimestampUtc": "2026-09-30T05:04:00.623Z",
          "hasNonZeroIncludedLimit": true}
         """
-        let metrics = CursorProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: sand), plan: nil)
+        let metrics = GrokProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: sand), plan: nil)
         #expect(metrics.map(\.title) == ["Weekly"])
         #expect(metrics[0].usedPercent == 11.55)
         #expect(metrics[0].resetsAt == ISODate.parse("2026-09-30T05:04:00.623Z"))
@@ -125,7 +125,7 @@ struct CursorParsingTests {
 
     @Test func numericWeeklyPeriodUsesTheSharedIncludedPool() throws {
         let plan = #"{"planInfo": {"includedUsagePeriod": 2, "includedUsageResetsAt": 1790500000000}}"#
-        let metrics = CursorProvider.parse(usage: try JSON(string: usage), grokBot: nil, plan: try JSON(string: plan))
+        let metrics = GrokProvider.parse(usage: try JSON(string: usage), grokBot: nil, plan: try JSON(string: plan))
         #expect(metrics.map(\.title) == ["Weekly"])
         #expect(metrics[0].usedPercent == 11.55)
         #expect(metrics[0].resetsAt == Date(timeIntervalSince1970: 1_790_500_000))
@@ -133,47 +133,16 @@ struct CursorParsingTests {
 
     @Test func grokBotWithoutIncludedLimitIsHidden() throws {
         let noLimit = #"{"usagePercent": 0, "includedLimitZero": true}"#
-        let metrics = CursorProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: noLimit))
-        #expect(!metrics.contains { $0.id == "cursor.grokbot" })
+        let metrics = GrokProvider.parse(usage: try JSON(string: usage), grokBot: try JSON(string: noLimit))
+        #expect(!metrics.contains { $0.id == "grok.grokbot" })
     }
 
     @Test func fallsBackToSpendWhenPoolsMissing() throws {
         let legacy = #"{"billingCycleEnd": "1791908766000", "planUsage": {"totalSpend": 1000, "limit": 2000}}"#
-        let metrics = CursorProvider.parse(usage: try JSON(string: legacy), grokBot: nil)
+        let metrics = GrokProvider.parse(usage: try JSON(string: legacy), grokBot: nil)
         #expect(metrics.count == 1)
         #expect(metrics[0].usedPercent == 50)
         #expect(metrics[0].detail == "$10 / $20")
-    }
-}
-
-@Suite("Devin")
-struct DevinParsingTests {
-    @Test func weeklyQuotaWithHiddenDaily() throws {
-        let response = """
-        {"userStatus": {"planStatus": {"planStart": "2026-09-09T17:45:23Z", "planEnd": "2026-10-09T17:45:23Z",
-          "availablePromptCredits": -1, "dailyQuotaRemainingPercent": 100, "weeklyQuotaRemainingPercent": 13,
-          "overageBalanceMicros": "4785278", "dailyQuotaResetAtUnix": "1790409600", "weeklyQuotaResetAtUnix": "1790496000",
-          "planInfo": {"planName": "Max", "hideDailyQuota": true, "billingStrategy": "BILLING_STRATEGY_QUOTA"}}}}
-        """
-        let parsed = DevinProvider.parse(try JSON(string: response))
-        #expect(parsed.plan == "Max")
-        #expect(parsed.metrics.map(\.title) == ["Weekly"])
-        #expect(parsed.metrics[0].usedPercent == 87)
-        #expect(parsed.metrics[0].resetsAt == Date(timeIntervalSince1970: 1_790_496_000))
-        #expect(parsed.balance == nil)
-    }
-
-    @Test func noBalanceWithoutOverage() throws {
-        let response = #"{"userStatus": {"planStatus": {"weeklyQuotaRemainingPercent": 50, "weeklyQuotaResetAtUnix": "1790496000"}}}"#
-        #expect(DevinProvider.parse(try JSON(string: response)).balance == nil)
-    }
-
-    @Test func omittedPercentWithResetMeansExhausted() throws {
-        // proto3 JSON drops zero values, so a fully used quota arrives without its percentage.
-        let response = #"{"userStatus": {"planStatus": {"weeklyQuotaResetAtUnix": "1790496000", "dailyQuotaRemainingPercent": 40, "dailyQuotaResetAtUnix": "1790409600"}}}"#
-        let parsed = DevinProvider.parse(try JSON(string: response))
-        #expect(parsed.metrics.map(\.id) == ["devin.daily", "devin.weekly"])
-        #expect(parsed.metrics.map(\.usedPercent) == [60, 100])
     }
 }
 
@@ -434,118 +403,6 @@ struct GeminiParsingTests {
     }
 }
 
-@Suite("Amp")
-struct AmpParsingTests {
-    let now = ISODate.parse("2026-09-25T19:30:00Z")!
-
-    @Test func paidTierAgentAndOrbPools() {
-        let text = """
-        Signed in as someone@example.com (someone)
-        Amp Megawatt Tier: agent usage $19.27 of $20 remaining (96%), orb usage 474.7h of 750h a1.small orb hours remaining (63%) - period 2026-09-18 to 2026-10-18, resets upon renewal in 22 days
-        Individual credits: $8.94 remaining (set up auto-reload to avoid running out) - https://ampcode.com/settings
-        """
-        let parsed = AmpProvider.parse(displayText: text, now: now)
-        #expect(parsed.plan == "Megawatt")
-        #expect(parsed.metrics.map(\.title) == ["AI model", "Orb"])
-        #expect(abs(parsed.metrics[0].usedPercent - 3.65) < 0.01)
-        #expect(abs(parsed.metrics[1].usedPercent - 36.7066) < 0.01)
-        #expect(parsed.metrics[0].detail == "$19.27 / $20 left")
-        #expect(parsed.metrics[1].detail == "475 / 750 h left")
-        #expect(parsed.metrics[0].resetsAt == ISODate.parse("2026-10-18T00:00:00Z"))
-        #expect(parsed.balance == nil)
-    }
-
-    @Test func markdownVariantParsesTheSame() {
-        let text = "**Amp Megawatt Tier:** agent usage $5 of $20 remaining (25%), orb usage 0h of 750h a1.small orb hours remaining (0%) - period 2026-09-18 to 2026-10-18"
-        let parsed = AmpProvider.parse(displayText: text, now: now)
-        #expect(parsed.metrics.map(\.usedPercent) == [75, 100])
-    }
-
-    @Test func freeTier() throws {
-        let text = "Signed in as a@b.c\nAmp Free: $7.90/$10 remaining (replenishes +$0.42/hour)"
-        let parsed = AmpProvider.parse(displayText: text, now: now)
-        #expect(parsed.plan == "Free")
-        #expect(abs(parsed.metrics[0].usedPercent - 21) < 0.001)
-        let refill = try #require(parsed.metrics[0].resetsAt)
-        #expect(abs(refill.timeIntervalSince(now) - 5 * 3_600) < 1)
-    }
-
-    @Test func expiredShortLivedOAuthTokenDelegatesToAmpCLI() async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let secretsFile = dir.appendingPathComponent("secrets.json")
-
-        // {"exp": 1000} -> expired relative to `now` (2026-09-25)
-        let expiredJWT = "eyJhbGciOiJub25lIn0.eyJleHAiOjEwMDB9.sig"
-        let secrets = """
-        {
-          "oauth-refresh-token@https://ampcode.com/": "rt_test",
-          "apiKey@https://ampcode.com/": "\(expiredJWT)"
-        }
-        """
-        try Data(secrets.utf8).write(to: secretsFile)
-
-        let cliText = "**Amp Megawatt Tier:** agent usage $19.98 of $20.00 remaining (100%), orb usage 425.2h of 750h a1.small orb hours remaining (57%) - period 2026-11-08 to 2026-12-08"
-        let fixedNow = now
-        let secretsPath = secretsFile.path
-        let provider = AmpProvider(
-            requestJSON: { _ in
-                Issue.record("Expired OAuth JWT must not be sent directly over HTTP")
-                throw ProviderIssue.unauthorized
-            },
-            secretsPath: { secretsPath },
-            findCLI: { "/usr/local/bin/amp" },
-            runCLI: { cli in
-                #expect(cli == "/usr/local/bin/amp")
-                return ProcessRunner.Output(status: 0, stdout: Data(cliText.utf8))
-            },
-            now: { fixedNow }
-        )
-
-        let snapshot = try await provider.fetch()
-        #expect(snapshot.plan == "Megawatt")
-        #expect(snapshot.credentialSource == "Amp CLI")
-        #expect(snapshot.metrics.map(\.title) == ["AI model", "Orb"])
-        #expect(snapshot.balance == nil)
-    }
-
-    @Test func rejectedOAuthTokenFallsBackToCLIAndSurfacesRealAuthErrors() async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let secretsFile = dir.appendingPathComponent("secrets.json")
-
-        // {"exp": 4102444800} -> future expiry, but rejected by server
-        let liveJWT = "eyJhbGciOiJub25lIn0.eyJleHAiOjQxMDI0NDQ4MDB9.sig"
-        let secrets = """
-        {
-          "oauth-refresh-token@https://ampcode.com/": "rt_test",
-          "apiKey@https://ampcode.com/": "\(liveJWT)"
-        }
-        """
-        try Data(secrets.utf8).write(to: secretsFile)
-
-        let secretsPath = secretsFile.path
-        let failingProvider = AmpProvider(
-            requestJSON: { _ in throw ProviderIssue.unauthorized },
-            secretsPath: { secretsPath },
-            findCLI: { "/usr/local/bin/amp" },
-            runCLI: { _ in
-                ProcessRunner.Output(
-                    status: 1,
-                    stdout: Data(),
-                    stderr: Data("Session expired and could not be refreshed. Run 'amp login' to authenticate.".utf8)
-                )
-            }
-        )
-
-        await #expect(throws: ProviderIssue.unauthorized) {
-            try await failingProvider.fetch()
-        }
-    }
-}
-
 @Suite("Formatting & summary")
 struct FormattingTests {
     @Test func percentAndDurations() {
@@ -579,21 +436,27 @@ struct FormattingTests {
             .claude: ProviderState(snapshot: ProviderSnapshot(provider: .claude, plan: nil, metrics: [
                 UsageMetric(id: "a", title: "a", usedPercent: 69, window: .weekly),
             ])),
-            .devin: ProviderState(snapshot: ProviderSnapshot(provider: .devin, plan: nil, metrics: [
+            .grok: ProviderState(snapshot: ProviderSnapshot(provider: .grok, plan: nil, metrics: [
                 UsageMetric(id: "b", title: "b", usedPercent: 87, window: .weekly),
             ])),
         ]
-        let pick = UsageSummary.mostCritical(states, providers: [.claude, .devin], now: now)
-        #expect(pick?.provider == .devin)
+        let pick = UsageSummary.mostCritical(states, providers: [.claude, .grok], now: now)
+        #expect(pick?.provider == .grok)
         #expect(UsageSummary.mostCritical(states, providers: [.claude], now: now)?.percent == 69)
     }
 
-    @Test func tomlAndJWT() {
-        let toml = "windsurf_api_key = \"abc\"\napi_server_url = 'https://server.codeium.com'\n[other]\nwindsurf_api_key = \"nope\""
-        #expect(SimpleTOML.parse(toml) == ["windsurf_api_key": "abc", "api_server_url": "https://server.codeium.com"])
+    @Test func jwtExpiry() {
         // {"exp": 4102444800} → 2100-01-01
         let token = "eyJhbGciOiJub25lIn0.eyJleHAiOjQxMDI0NDQ4MDB9.sig"
         #expect(JWT.expiry(token) == Date(timeIntervalSince1970: 4_102_444_800))
         #expect(!JWT.isExpired(token))
+    }
+
+    @Test func legacyProviderKeysMigrateCursorAndDropRemoved() throws {
+        #expect(ProviderID(storedRawValue: "cursor") == .grok)
+        #expect(ProviderID(storedRawValue: "grok") == .grok)
+        #expect(ProviderID(storedRawValue: "amp") == nil)
+        #expect(ProviderID(storedRawValue: "devin") == nil)
+        #expect(try JSONDecoder().decode(ProviderID.self, from: Data(#""cursor""#.utf8)) == .grok)
     }
 }

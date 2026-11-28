@@ -56,7 +56,7 @@ public struct HTTPClient: Sendable {
         }
     }
 
-    /// Connect-protocol unary call with a JSON body, as used by the Cursor and Devin backends.
+    /// Connect-protocol unary call with a JSON body, as used by the Grok/Cursor backend.
     public func connect(_ url: URL, body: Data = Data("{}".utf8), bearer: String? = nil) async throws -> JSON {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"

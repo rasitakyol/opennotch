@@ -10,23 +10,37 @@ public enum AppInfo {
 public enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, Hashable {
     case claude
     case chatgpt
-    case cursor
-    case devin
+    case grok
     case antigravity
     case gemini
-    case amp
 
     public var id: String { rawValue }
+
+    /// Resolves persisted keys, mapping the former `"cursor"` identifier onto `.grok`.
+    public init?(storedRawValue: String) {
+        if storedRawValue == "cursor" {
+            self = .grok
+        } else {
+            self.init(rawValue: storedRawValue)
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        guard let id = Self(storedRawValue: raw) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown provider: \(raw)")
+        }
+        self = id
+    }
 
     public var displayName: String {
         switch self {
         case .claude: "Claude"
         case .chatgpt: "ChatGPT"
-        case .cursor: "Cursor"
-        case .devin: "Devin"
+        case .grok: "Grok"
         case .antigravity: "Antigravity"
         case .gemini: "Gemini"
-        case .amp: "Amp"
         }
     }
 
@@ -35,11 +49,9 @@ public enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, H
         switch self {
         case .claude: "Claude Code session (Keychain)"
         case .chatgpt: "Codex session (~/.codex/auth.json)"
-        case .cursor: "Cursor / Grok Bot session"
-        case .devin: "Devin CLI / Devin Desktop session"
+        case .grok: "Grok Bot / Cursor session"
         case .antigravity: "Antigravity / agy CLI session"
         case .gemini: "Gemini app session"
-        case .amp: "Amp CLI session"
         }
     }
 
@@ -48,11 +60,9 @@ public enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, H
         switch self {
         case .claude: "Sign in with `claude` in Terminal."
         case .chatgpt: "Run `codex login` and sign in with ChatGPT."
-        case .cursor: "Sign in to Cursor or Grok Bot."
-        case .devin: "Run `devin auth login` in Terminal."
+        case .grok: "Sign in to Grok Bot or Cursor."
         case .antigravity: "Sign in to Antigravity or run `agy`."
         case .gemini: "Sign in to the Gemini app."
-        case .amp: "Run `amp login` in Terminal."
         }
     }
 
@@ -61,11 +71,9 @@ public enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, H
         switch self {
         case .claude: "Open Claude Code once to refresh the session."
         case .chatgpt: "Run Codex once to refresh the session."
-        case .cursor: "Open Cursor or Grok Bot to refresh the session."
-        case .devin: "Open Devin to refresh the session."
+        case .grok: "Open Grok Bot or Cursor to refresh the session."
         case .antigravity: "Open the Antigravity app to update its limits."
         case .gemini: "Open the Gemini app to refresh the session."
-        case .amp: "Run Amp to refresh the session."
         }
     }
 
@@ -73,11 +81,9 @@ public enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable, H
         switch self {
         case .claude: URL(string: "https://claude.ai/settings/usage")
         case .chatgpt: URL(string: "https://chatgpt.com/codex/settings/usage")
-        case .cursor: URL(string: "https://cursor.com/dashboard?tab=usage")
-        case .devin: URL(string: "https://app.devin.ai")
+        case .grok: URL(string: "https://cursor.com/dashboard?tab=usage")
         // Antigravity and Gemini show their limits only inside their apps.
         case .antigravity, .gemini: nil
-        case .amp: URL(string: "https://ampcode.com/settings")
         }
     }
 }

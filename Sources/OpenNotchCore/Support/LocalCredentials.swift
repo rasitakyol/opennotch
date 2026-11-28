@@ -114,7 +114,7 @@ public enum Keychain {
     }
 }
 
-/// Reads VS Code–style `state.vscdb` key/value stores (Cursor, Devin Desktop) without disturbing the owning app.
+/// Reads VS Code–style `state.vscdb` key/value stores (Cursor) without disturbing the owning app.
 public enum SQLiteKV {
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -165,24 +165,5 @@ public enum JWT {
     public static func isExpired(_ token: String, now: Date = Date()) -> Bool {
         guard let expiry = expiry(token) else { return false }
         return expiry <= now.addingTimeInterval(30)
-    }
-}
-
-/// Just enough TOML for flat `key = "value"` credential files.
-public enum SimpleTOML {
-    public static func parse(_ text: String) -> [String: String] {
-        var values: [String: String] = [:]
-        for rawLine in text.split(whereSeparator: \.isNewline) {
-            let line = rawLine.trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix("[") { break } // only top-level keys are needed
-            guard !line.isEmpty, !line.hasPrefix("#"), let equals = line.firstIndex(of: "=") else { continue }
-            let key = line[..<equals].trimmingCharacters(in: .whitespaces)
-            var value = line[line.index(after: equals)...].trimmingCharacters(in: .whitespaces)
-            if value.count >= 2, let first = value.first, first == value.last, first == "\"" || first == "'" {
-                value = String(value.dropFirst().dropLast())
-            }
-            values[key] = value
-        }
-        return values
     }
 }

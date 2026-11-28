@@ -89,8 +89,8 @@ final class AppSettings {
         let minutes = defaults.integer(forKey: Keys.refreshMinutes)
         refreshMinutes = Self.refreshOptions.contains(minutes) ? minutes : 15
         collapsedStyle = CollapsedStyle(rawValue: defaults.string(forKey: Keys.collapsedStyle) ?? "") ?? .critical
-        disabledProviders = Set((defaults.stringArray(forKey: Keys.disabledProviders) ?? []).compactMap(ProviderID.init(rawValue:)))
-        providerOrder = Self.completeOrder((defaults.stringArray(forKey: Keys.providerOrder) ?? []).compactMap(ProviderID.init(rawValue:)))
+        disabledProviders = Set((defaults.stringArray(forKey: Keys.disabledProviders) ?? []).compactMap(ProviderID.init(storedRawValue:)))
+        providerOrder = Self.completeOrder((defaults.stringArray(forKey: Keys.providerOrder) ?? []).compactMap(ProviderID.init(storedRawValue:)))
         hoverToOpen = defaults.object(forKey: Keys.hoverToOpen) as? Bool ?? true
         haptics = defaults.object(forKey: Keys.haptics) as? Bool ?? true
         claudeDesktopFallbackEnabled = defaults.bool(forKey: Keys.claudeDesktopFallbackEnabled)

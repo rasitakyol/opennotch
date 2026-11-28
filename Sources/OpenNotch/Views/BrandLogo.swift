@@ -5,9 +5,6 @@ import SwiftUI
 extension ProviderID {
     /// Claude keeps its orange spark; the other marks are monochrome and follow the text colour.
     var keepsBrandColors: Bool { self == .claude }
-
-    /// Optical balance: Amp is a wide wordmark, so it is drawn shorter than the square marks.
-    var logoHeightScale: CGFloat { self == .amp ? 0.62 : 1 }
 }
 
 /// Official vector logos shipped as SVG in the app bundle (NSImage renders SVG natively, so they stay crisp at any size).
@@ -42,7 +39,6 @@ struct BrandLogo: View {
     var tint: Color = Palette.primary
 
     var body: some View {
-        let height = size * provider.logoHeightScale
         Group {
             if let image = LogoLibrary.image(for: provider) {
                 let aspect = image.size.height > 0 ? image.size.width / image.size.height : 1
@@ -65,7 +61,7 @@ struct BrandLogo: View {
                     .foregroundStyle(tint)
             }
         }
-        .frame(height: height)
+        .frame(height: size)
         .frame(minWidth: size, minHeight: size)
         .accessibilityHidden(true)
     }

@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// Cursor included usage, read with the session of the Cursor IDE or the Grok Bot app (both sign into
+/// Grok included usage, read with the session of the Grok Bot app or the Cursor IDE (both sign into
 /// the same account).
 ///
 /// The IDE token is tried first when both expire together. If that session is rejected, Grok Bot's
@@ -11,8 +11,8 @@ import os
 /// The X Subscription has one weekly pool for Grok, Grok Bot, and Cursor. A separate Grok Bot quota is
 /// shown only when that allowance still comes from a SuperGrok plan that has not moved onto it.
 /// The third-party Other models pool is not shown.
-public struct CursorProvider: UsageProvider {
-    public let id = ProviderID.cursor
+public struct GrokProvider: UsageProvider {
+    public let id = ProviderID.grok
     private let http: HTTPClient
 
     static let api = URL(string: "https://api2.cursor.sh/aiserver.v1.DashboardService/")!
@@ -25,7 +25,7 @@ public struct CursorProvider: UsageProvider {
         LocalFiles.path("Library", "Application Support", "Cursor", "User", "globalStorage", "state.vscdb")
     }
 
-    /// Grok Bot ("Sand") keeps its Cursor account list in plain JSON next to its other app data.
+    /// Grok Bot ("Sand") keeps its account list in plain JSON next to its other app data.
     static var grokBotSecrets: String {
         LocalFiles.path("Library", "Application Support", "Grok Bot", "sand-secrets.json")
     }
@@ -36,12 +36,12 @@ public struct CursorProvider: UsageProvider {
 
     public func fetch() async throws -> ProviderSnapshot {
         let material = await Self.loadMaterial()
-        return try await CursorSessions.resolve(material) { candidate in
+        return try await GrokSessions.resolve(material) { candidate in
             try await self.snapshot(using: candidate)
         }
     }
 
-    private func snapshot(using candidate: CursorSessions.Candidate) async throws -> ProviderSnapshot {
+    private func snapshot(using candidate: GrokSessions.Candidate) async throws -> ProviderSnapshot {
         let token = candidate.token
         async let usageCall = http.connect(Self.api.appendingPathComponent("GetCurrentPeriodUsage"), bearer: token)
         async let planCall = try? http.connect(Self.api.appendingPathComponent("GetPlanInfo"), bearer: token)
@@ -61,36 +61,36 @@ public struct CursorProvider: UsageProvider {
         )
     }
 
-    private static func loadMaterial() async -> CursorSessions.Material {
+    private static func loadMaterial() async -> GrokSessions.Material {
         let ide = SQLiteKV.value(forKey: "cursorAuth/accessToken", databaseAt: ideDatabase)
         let secrets = LocalFiles.json(grokBotSecrets)
-        async let cursorPassword = CursorSafeStorage.password(
-            needed: CursorSessions.isSealed(ide),
+        async let cursorPassword = GrokSafeStorage.password(
+            needed: GrokSessions.isSealed(ide),
             service: "Cursor Safe Storage",
             accounts: ["Cursor Key", "Cursor"],
-            reason: "Read Cursor usage limits in OpenNotch"
+            reason: "Read Grok usage limits in OpenNotch"
         )
-        async let grokPassword = CursorSafeStorage.password(
+        async let grokPassword = GrokSafeStorage.password(
             needed: grokSecretsNeedsKey(secrets),
             service: "Grok Bot Safe Storage",
             accounts: ["Grok Bot Key", "Grok Bot"],
             reason: "Read Grok Bot usage limits in OpenNotch"
         )
-        return CursorSessions.material(
+        return GrokSessions.material(
             ideValue: ide,
             grokSecrets: secrets,
-            decryptCursor: CursorSafeStorage.decrypt(await cursorPassword),
-            decryptGrok: CursorSafeStorage.decrypt(await grokPassword)
+            decryptCursor: GrokSafeStorage.decrypt(await cursorPassword),
+            decryptGrok: GrokSafeStorage.decrypt(await grokPassword)
         )
     }
 
     private static func grokSecretsNeedsKey(_ secrets: JSON?) -> Bool {
         guard let secrets else { return false }
-        if CursorSessions.isSealed(secrets["cursor-access-token"].string) { return true }
+        if GrokSessions.isSealed(secrets["cursor-access-token"].string) { return true }
         guard let accountsText = secrets["cursor-accounts"].string,
               let accounts = try? JSON(string: accountsText) else { return false }
         return accounts["accounts"].dictionary.values.contains {
-            CursorSessions.isSealed($0["cursor-access-token"].string)
+            GrokSessions.isSealed($0["cursor-access-token"].string)
         }
     }
 
@@ -110,7 +110,7 @@ public struct CursorProvider: UsageProvider {
         let window: UsageWindow = sharedPool ? .weekly : .monthly
         let pools = usage["planUsage"]
 
-        // The shared pool is the whole included amount. Otherwise the figure is the Cursor models pool.
+        // The shared pool is the whole included amount. Otherwise the figure is the first-party models pool.
         // The third-party pool (`apiPercentUsed`) is left out in either case.
         let auto = pools["autoPercentUsed"].double
         let total = pools["totalPercentUsed"].double
@@ -121,7 +121,7 @@ public struct CursorProvider: UsageProvider {
 
         if let included {
             metrics.append(UsageMetric(
-                id: sharedPool ? "cursor.weekly" : (namedPool ? "cursor.auto" : "cursor.total"),
+                id: sharedPool ? "grok.weekly" : (namedPool ? "grok.auto" : "grok.total"),
                 title: sharedPool ? "Weekly" : (namedPool ? "Grok & Composer" : "Included usage"),
                 usedPercent: included,
                 resetsAt: resetsAt,
@@ -130,7 +130,7 @@ public struct CursorProvider: UsageProvider {
         } else if let limit = pools["limit"].double, limit > 0 {
             let spend = pools["totalSpend"].double ?? 0
             metrics.append(UsageMetric(
-                id: sharedPool ? "cursor.weekly" : "cursor.total",
+                id: sharedPool ? "grok.weekly" : "grok.total",
                 title: sharedPool ? "Weekly" : "Included usage",
                 usedPercent: spend / limit * 100,
                 resetsAt: resetsAt,
@@ -142,7 +142,7 @@ public struct CursorProvider: UsageProvider {
         // proto3 JSON drops `false`, so an absent flag means this separate allowance includes usage.
         if !sharedPool, let percent = grokPercent {
             metrics.append(UsageMetric(
-                id: "cursor.grokbot",
+                id: "grok.grokbot",
                 title: "Grok Bot",
                 usedPercent: percent,
                 resetsAt: grokReset,
@@ -173,7 +173,7 @@ public struct CursorProvider: UsageProvider {
 }
 
 /// Electron safe-storage password for Cursor or Grok Bot. The password stays in memory for this process.
-enum CursorSafeStorage {
+enum GrokSafeStorage {
     private static let passwords = OSAllocatedUnfairLock<[String: String]>(initialState: [:])
     private static let prompted = OSAllocatedUnfairLock<Set<String>>(initialState: [])
 

@@ -26,11 +26,9 @@ public enum ProviderRegistry {
         [
             .claude: ClaudeProvider(http: http, desktop: claudeDesktop, desktopFallbackEnabled: claudeDesktopFallbackEnabled),
             .chatgpt: ChatGPTProvider(http: http),
-            .cursor: CursorProvider(http: http),
-            .devin: DevinProvider(http: http),
+            .grok: GrokProvider(http: http),
             .antigravity: AntigravityProvider(http: http),
             .gemini: GeminiProvider(http: http),
-            .amp: AmpProvider(http: http),
         ]
     }
 }

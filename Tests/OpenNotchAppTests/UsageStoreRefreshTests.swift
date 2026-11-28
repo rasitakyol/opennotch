@@ -50,7 +50,7 @@ struct UsageStoreRefreshTests {
         let settings = AppSettings(defaults: defaults)
         settings.setEnabled(.antigravity, true)
         settings.setEnabled(.chatgpt, true)
-        settings.setEnabled(.cursor, true)
+        settings.setEnabled(.grok, true)
 
         let isDetected = OSAllocatedUnfairLock(initialState: true)
         let shouldFail = OSAllocatedUnfairLock(initialState: false)
@@ -78,13 +78,13 @@ struct UsageStoreRefreshTests {
             if shouldFail.withLock({ $0 }) { throw failure }
             return chatGPTSnapshot
         }
-        let cursor = StubProvider(id: .cursor, detected: { false }, keepsCached: true) {
+        let grok = StubProvider(id: .grok, detected: { false }, keepsCached: true) {
             Issue.record("An undetected provider without a cached reading must never be fetched")
             throw ProviderIssue.notConfigured
         }
         let store = UsageStore(
             settings: settings,
-            providers: [.antigravity: antigravity, .chatgpt: chatgpt, .cursor: cursor],
+            providers: [.antigravity: antigravity, .chatgpt: chatgpt, .grok: grok],
             loadCache: false,
             requestClaudeDesktopAccess: {
                 Issue.record("Refreshes must never request Keychain permission")
@@ -106,7 +106,7 @@ struct UsageStoreRefreshTests {
         #expect(store.states[.antigravity]?.snapshot == antigravitySnapshot)
         #expect(store.states[.antigravity]?.issue == failure)
         #expect(!store.visibleProviders.contains(.chatgpt))
-        #expect(!store.visibleProviders.contains(.cursor))
+        #expect(!store.visibleProviders.contains(.grok))
 
         // An explicit disable still hides a retained reading and stops its fetches.
         let fetchesBeforeDisable = fetches.withLock { $0 }

@@ -115,12 +115,8 @@ enum DemoData {
                 UsageMetric(id: "chatgpt.fiveHour", title: "5-hour", usedPercent: 18, resetsAt: later(3.8), window: .fiveHour),
                 UsageMetric(id: "chatgpt.weekly", title: "Weekly", usedPercent: 35, resetsAt: later(98), window: .weekly),
             ], fetchedAt: now),
-            ProviderSnapshot(provider: .cursor, plan: "Ultra", metrics: [
-                UsageMetric(id: "cursor.weekly", title: "Weekly", usedPercent: 79, resetsAt: later(4 * 24 + 5), window: .weekly),
-            ], fetchedAt: now),
-            ProviderSnapshot(provider: .devin, plan: "Pro", metrics: [
-                UsageMetric(id: "devin.daily", title: "Daily", usedPercent: 18, resetsAt: later(8), window: .daily),
-                UsageMetric(id: "devin.weekly", title: "Weekly", usedPercent: 91, resetsAt: later(30), window: .weekly),
+            ProviderSnapshot(provider: .grok, plan: "Ultra", metrics: [
+                UsageMetric(id: "grok.weekly", title: "Weekly", usedPercent: 79, resetsAt: later(4 * 24 + 5), window: .weekly),
             ], fetchedAt: now),
             ProviderSnapshot(provider: .antigravity, plan: "Pro", metrics: [
                 UsageMetric(id: "antigravity.gemini-5h", title: "5-hour", usedPercent: 37, resetsAt: later(3.1), window: .fiveHour),
@@ -129,10 +125,6 @@ enum DemoData {
             ProviderSnapshot(provider: .gemini, plan: "Pro", metrics: [
                 UsageMetric(id: "gemini.fiveHour", title: "5-hour", usedPercent: 14, resetsAt: later(4.2), window: .fiveHour),
                 UsageMetric(id: "gemini.weekly", title: "Weekly", usedPercent: 29, resetsAt: later(3 * 24 + 18), window: .weekly),
-            ], fetchedAt: now),
-            ProviderSnapshot(provider: .amp, plan: "Megawatt", metrics: [
-                UsageMetric(id: "amp.agent", title: "AI model", usedPercent: 23, resetsAt: later(22 * 24), detail: "$15.40 / $20 left", window: .monthly),
-                UsageMetric(id: "amp.orb", title: "Orb", usedPercent: 41, resetsAt: later(22 * 24), detail: "443 / 750 h left", window: .monthly),
             ], fetchedAt: now),
         ]
         return Dictionary(uniqueKeysWithValues: snapshots.map { ($0.provider, ProviderState(snapshot: $0, lastAttempt: now)) })

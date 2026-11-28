@@ -22,11 +22,9 @@ struct SnapshotCache {
         guard let stored = try? decoder.decode([String: ProviderState].self, from: data) else { return [:] }
         var states: [ProviderID: ProviderState] = [:]
         for (key, var state) in stored {
-            guard let provider = ProviderID(rawValue: key) else { continue }
+            guard let provider = ProviderID(storedRawValue: key) else { continue }
+            if key != provider.rawValue, stored[provider.rawValue] != nil { continue }
             state.isLoading = false
-            if provider == .amp || provider == .devin {
-                state.snapshot?.balance = nil
-            }
             states[provider] = state
         }
         return states

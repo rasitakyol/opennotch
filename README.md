@@ -6,11 +6,11 @@
 
 <p align="center">
   <b>Your AI usage limits, living in your MacBook's notch.</b><br>
-  Claude · ChatGPT (Codex) · Cursor · Devin · Antigravity · Gemini · Amp — read with the sessions already on your Mac. No API keys.
+  Claude · ChatGPT (Codex) · Grok · Antigravity · Gemini — read with the sessions already on your Mac. No API keys.
 </p>
 
 <p align="center">
-  <img src="docs/images/notch-open.png" width="640" alt="OpenNotch open, showing usage limits for Claude, ChatGPT, Cursor, Devin, Antigravity, Gemini and Amp">
+  <img src="docs/images/notch-open.png" width="640" alt="OpenNotch open, showing usage limits for Claude, ChatGPT, Grok, Antigravity and Gemini">
 </p>
 
 ## Why
@@ -38,11 +38,9 @@ If you use several AI coding tools, their limits live in different places: a 5-h
 | --- | --- | --- |
 | **Claude** | 5-hour and Weekly | Claude Code — macOS Keychain item `Claude Code-credentials` (or `~/.claude/.credentials.json`); optional Claude Desktop fallback |
 | **ChatGPT** | Codex limits of your plan (5-hour and/or Weekly) | Codex CLI — `~/.codex/auth.json` |
-| **Cursor** | One Weekly pool on The X Subscription. Older plans show Grok & Composer, plus Grok Bot when that allowance is still separate | Cursor app (`state.vscdb`) or the Grok Bot app |
-| **Devin** | Daily and Weekly on Pro; Weekly only when the plan hides the daily quota (Max) | Devin CLI — `~/.local/share/devin/credentials.toml`, or Devin Desktop |
+| **Grok** | One Weekly pool on The X Subscription. Older plans show Grok & Composer, plus Grok Bot when that allowance is still separate | Grok Bot app or Cursor app (`state.vscdb`) |
 | **Antigravity** | Gemini 5-hour and Weekly | Antigravity app or `agy` CLI — `~/.gemini/jetski-standalone-oauth-token`; once that expires, the running app or `agy -p /usage` |
 | **Gemini** | 5-hour and Weekly usage pools, plus remaining AI credits when active | Gemini macOS app — `~/Library/Application Support/com.google.GeminiMacOS` (`Gemini Safe Storage` Keychain key) |
-| **Amp** | AI model (agent) usage and Orb hours | Amp CLI — `~/.local/share/amp/secrets.json` |
 
 Tools you aren't signed in to are simply hidden. Each one can also be turned off in Settings, and dragged into the order you want.
 
@@ -105,11 +103,9 @@ For every tool, OpenNotch reads the token that tool already keeps on your Mac an
 | --- | --- |
 | Claude | `GET https://api.anthropic.com/api/oauth/usage` |
 | ChatGPT | `GET https://chatgpt.com/backend-api/wham/usage` |
-| Cursor | `POST https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage`, `…/GetPlanInfo` (weekly or monthly included usage) and `…/GetSandUsageStatus` (Grok Bot) |
-| Devin | `POST https://server.codeium.com/exa.seat_management_pb.SeatManagementService/GetUserStatus` |
+| Grok | `POST https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage`, `…/GetPlanInfo` (weekly or monthly included usage) and `…/GetSandUsageStatus` (Grok Bot) |
 | Antigravity | `POST https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary` and `…:loadCodeAssist` (plan); after the session expires, the running app's loopback server (`…LanguageServerService/RetrieveUserQuotaSummary`, `…/GetLoadCodeAssist`) or `agy -p /usage --output-format json` |
 | Gemini | `POST https://robinfrontend-pa.googleapis.com/$rpc/assistant.mobile.robin.RobinService/GetUsageInfo` |
-| Amp | `POST https://ampcode.com/api/internal?userDisplayBalanceInfo` (or `amp usage` when the CLI's 5-minute OAuth token needs renewal) |
 
 **Privacy notes**
 
@@ -151,7 +147,7 @@ For the Desktop integration's local permission checks, see [the manual verificat
 
 ## Disclaimer
 
-OpenNotch is an independent project and is not affiliated with or endorsed by Anthropic, OpenAI, Anysphere (Cursor), Cognition (Devin), Google (Antigravity, Gemini) or Amp. Product names and logos are trademarks of their respective owners and are used only to identify the services.
+OpenNotch is an independent project and is not affiliated with or endorsed by Anthropic, OpenAI, xAI (Grok), Anysphere (Cursor) or Google (Antigravity, Gemini). Product names and logos are trademarks of their respective owners and are used only to identify the services.
 
 ## License
 

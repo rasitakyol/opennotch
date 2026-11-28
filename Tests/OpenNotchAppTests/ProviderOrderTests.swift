@@ -13,8 +13,8 @@ struct ProviderOrderTests {
 
         let settings = AppSettings(defaults: defaults)
         #expect(settings.providerOrder == ProviderID.allCases)
-        settings.providerOrder = [.amp] + ProviderID.allCases.filter { $0 != .amp }
-        #expect(AppSettings(defaults: defaults).providerOrder.first == .amp)
+        settings.providerOrder = [.gemini] + ProviderID.allCases.filter { $0 != .gemini }
+        #expect(AppSettings(defaults: defaults).providerOrder.first == .gemini)
     }
 
     @Test func draggingOntoARowTakesItsPlace() {
@@ -23,19 +23,32 @@ struct ProviderOrderTests {
         defer { defaults.removePersistentDomain(forName: domain) }
 
         let settings = AppSettings(defaults: defaults)
-        settings.moveProvider(.claude, to: .devin)
-        #expect(settings.providerOrder == [.chatgpt, .cursor, .devin, .claude, .antigravity, .gemini, .amp])
-        settings.moveProvider(.amp, to: .chatgpt)
-        #expect(settings.providerOrder == [.amp, .chatgpt, .cursor, .devin, .claude, .antigravity, .gemini])
-        settings.moveProvider(.amp, to: .amp)
-        #expect(settings.providerOrder.first == .amp)
+        settings.moveProvider(.claude, to: .antigravity)
+        #expect(settings.providerOrder == [.chatgpt, .grok, .antigravity, .claude, .gemini])
+        settings.moveProvider(.gemini, to: .chatgpt)
+        #expect(settings.providerOrder == [.gemini, .chatgpt, .grok, .antigravity, .claude])
+        settings.moveProvider(.gemini, to: .gemini)
+        #expect(settings.providerOrder.first == .gemini)
     }
 
     @Test func providersMissingFromASavedOrderKeepTheirDefaultNeighbour() {
-        // Saved before Antigravity and Gemini existed, with Amp moved to the top.
-        let order = AppSettings.completeOrder([.amp, .claude, .chatgpt, .cursor, .devin])
-        #expect(order == [.antigravity, .gemini, .amp, .claude, .chatgpt, .cursor, .devin])
-        #expect(AppSettings.completeOrder([.devin, .devin]) == ProviderID.allCases)
+        // Saved before Antigravity existed, with Gemini moved to the top.
+        let order = AppSettings.completeOrder([.gemini, .claude, .chatgpt, .grok])
+        #expect(order == [.antigravity, .gemini, .claude, .chatgpt, .grok])
+        #expect(AppSettings.completeOrder([.grok, .grok]) == ProviderID.allCases)
+    }
+
+    @Test func legacySavedPreferencesMigrateCursorToGrokAndDropRemovedProviders() {
+        let domain = "app.opennotch.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+
+        defaults.set(["amp", "cursor", "claude", "devin", "chatgpt", "antigravity", "gemini"], forKey: "providerOrder")
+        defaults.set(["cursor", "amp", "devin"], forKey: "disabledProviders")
+
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.providerOrder == [.grok, .claude, .chatgpt, .antigravity, .gemini])
+        #expect(settings.disabledProviders == [.grok])
     }
 
     @Test func limitsOfOnePoolShareACell() {
@@ -52,14 +65,6 @@ struct ProviderOrderTests {
             return
         }
         #expect(members.map(\.id) == ["o5", "ow"])
-    }
-
-    @Test func ampPaidTierSplitsIntoTwoCellsWithoutCredits() {
-        let parsed = AmpProvider.parse(
-            displayText: "Amp Megawatt Tier: agent usage $19.98 of $20 remaining (99%), orb usage 425h of 750h a1.small orb hours remaining (57%) - renewal in 27 days\nIndividual credits: $8.71 remaining"
-        )
-        let snapshot = ProviderSnapshot(provider: .amp, plan: parsed.plan, metrics: parsed.metrics, balance: parsed.balance)
-        #expect(GridCell.cells(for: snapshot).map(\.id) == ["amp.agent", "amp.orb"])
     }
 
     @Test func allProviderLogosLoad() {
